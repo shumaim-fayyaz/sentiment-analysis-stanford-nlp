@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Trend Matrix</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --neon-cyan: #00f3ff;
+            --neon-pink: #ff00ea;
+            --dark-glass: rgba(15, 15, 20, 0.7);
+        }
+
+        body {
+            background-color: #050505;
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: var(--dark-glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1);
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 2px;
+            background: var(--neon-cyan);
+            box-shadow: 0 0 10px var(--neon-cyan);
+        }
+
+        /* Form Controls */
+        .form-control, .form-select {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            color: var(--neon-cyan);
+            border-radius: 4px;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            background: rgba(0, 0, 0, 0.8);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
+            color: #fff;
+        }
+
+        /* Cyberpunk Button */
+        .btn-cyber {
+            background: transparent;
+            color: var(--neon-pink);
+            border: 1px solid var(--neon-pink);
+            text-transform: uppercase;
+            font-family: 'Orbitron', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .btn-cyber:hover, .btn-cyber:active {
+            background: var(--neon-pink) !important;
+            color: #000 !important;
+            box-shadow: 0 0 15px var(--neon-pink) !important;
+        }
+
+        /* Cyberpunk Table Styles */
+        .cyber-table {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            --bs-table-bg: transparent;
+        }
+
+        .cyber-table thead th {
+            color: var(--neon-cyan);
+            border-bottom: 2px solid var(--neon-pink);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+        }
+
+        .cyber-table tbody td {
+            color: #fff;
+            border-bottom: 1px solid rgba(0, 243, 255, 0.1);
+            vertical-align: middle;
+        }
+
+        .cyber-table tbody tr:hover td {
+            background: rgba(0, 243, 255, 0.05);
+            color: var(--neon-cyan);
+        }
+
+        /* Raw Datastream Sub-Table */
+        .datastream-text {
+            font-size: 0.9rem;
+            color: #ccc;
+        }
+        
+        .datastream-user {
+            color: var(--neon-cyan);
+            font-weight: bold;
+        }
+
+        /* Status Pills */
+        .status-pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        /* Customizing Bootstrap Toast */
+        .toast {
+            background: var(--dark-glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--neon-cyan);
+        }
+        .toast-header {
+            background: rgba(0, 243, 255, 0.1);
+            color: var(--neon-cyan);
+            border-bottom: 1px solid var(--neon-cyan);
+            font-family: 'Orbitron', sans-serif;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <h1 class="text-center mb-4" style="color: var(--neon-cyan); text-shadow: 0 0 10px var(--neon-cyan);">
+                SENTIMENT_TREND_ANALYSIS
+            </h1>
+            
+            <div class="glass-card p-4 mb-4">
+                <form id="searchForm">
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <label class="form-label text-uppercase text-light small">Target Entity</label>
+                            <input type="text" class="form-control" id="hashtagInput" placeholder="e.g. google, facebook" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label text-uppercase text-light small">Time Window</label>
+                            <select class="form-select" id="windowInput">
+                                <option value="1 hour">1 Hour</option>
+                                <option value="1 day" selected>1 Day</option>
+                                <option value="7 days">7 Days</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-cyber w-100" id="submitBtn">Execute</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div id="loading" class="text-center mb-4 d-none">
+                <div class="spinner-border" style="color: var(--neon-cyan);" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 text-uppercase" style="color: var(--neon-cyan);">Querying PySpark Cluster...</p>
+            </div>
+
+            <div id="resultsContainer" class="d-none">
+                
+                <div class="glass-card p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 style="color: var(--neon-pink); margin: 0;">// ANALYSIS_REPORT</h3>
+                        <span id="summaryBadge" class="badge bg-dark border" style="color: var(--neon-cyan); border-color: var(--neon-cyan) !important;"></span>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover cyber-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col">TIME WINDOW</th>
+                                    <th scope="col">TWEET VOLUME</th>
+                                    <th scope="col">AVG SENTIMENT (0-4)</th>
+                                    <th scope="col">MOOD STATUS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="aggregateTableBody">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="glass-card p-4 mb-4" style="background: rgba(10, 10, 15, 0.85);">
+                    <h3 style="color: var(--neon-cyan); margin-bottom: 20px; font-size: 1.2rem;">// RAW_DATASTREAM_INTERCEPT</h3>
+                    
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-dark table-hover cyber-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col" style="width: 20%;">TIMESTAMP</th>
+                                    <th scope="col" style="width: 15%;">USER</th>
+                                    <th scope="col" style="width: 55%;">TRANSMISSION</th>
+                                    <th scope="col" style="width: 10%;">POLARITY</th>
+                                </tr>
+                            </thead>
+                            <tbody id="datastreamTableBody">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="glass-card p-3">
+                    <button class="btn btn-cyber btn-sm w-100" type="button" data-bs-toggle="collapse" data-bs-target="#jsonCollapse" aria-expanded="false" aria-controls="jsonCollapse" style="font-size: 0.85rem;">
+                        { } ACCESS RAW PAYLOAD
+                    </button>
+                    <div class="collapse mt-3" id="jsonCollapse">
+                        
+                        <div class="border rounded" style="border-color: rgba(0, 243, 255, 0.2) !important; background: rgba(0,0,0,0.8);">
+                            <div class="d-flex justify-content-between align-items-center p-2 border-bottom" style="border-color: rgba(0, 243, 255, 0.2) !important; background: rgba(0, 243, 255, 0.05);">
+                                <span style="color: var(--neon-cyan); font-size: 0.75rem; font-family: 'Orbitron', sans-serif;">payload.json</span>
+                                <button id="copyJsonBtn" class="btn btn-cyber py-0 px-2" style="font-size: 0.7rem; border-color: var(--neon-cyan); color: var(--neon-cyan);">[ COPY ]</button>
+                            </div>
+                            <pre id="jsonOutput" class="small m-0 p-3" style="background: transparent; border: none; color: var(--neon-cyan);"></pre>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="systemToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="toast-header">
+      <strong class="me-auto" id="toastTitle">System Notification</strong>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+    <div class="toast-body" id="toastMessage">
+      Connection established.
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    const toastElement = document.getElementById('systemToast');
+    const systemToast = new bootstrap.Toast(toastElement);
+
+    function showToast(title, message, isError = false) {
+        document.getElementById('toastTitle').textContent = title;
+        document.getElementById('toastMessage').textContent = message;
+        toastElement.style.borderColor = isError ? 'var(--neon-pink)' : 'var(--neon-cyan)';
+        document.querySelector('.toast-header').style.color = isError ? 'var(--neon-pink)' : 'var(--neon-cyan)';
+        systemToast.show();
+    }
+
+    // Copy to Clipboard Functionality
+    document.getElementById('copyJsonBtn').addEventListener('click', async () => {
+        const jsonText = document.getElementById('jsonOutput').textContent;
+        if (!jsonText) return;
+
+        try {
+            await navigator.clipboard.writeText(jsonText);
+            const btn = document.getElementById('copyJsonBtn');
+            btn.textContent = '[ COPIED ]';
+            showToast('SYSTEM NOTIFICATION', 'Raw JSON payload copied to clipboard successfully.');
+            
+            // Reset button text after 2 seconds
+            setTimeout(() => {
+                btn.textContent = '[ COPY ]';
+            }, 2000);
+        } catch (err) {
+            showToast('SYSTEM ERROR', 'Failed to copy data to clipboard.', true);
+        }
+    });
+
+    document.getElementById('searchForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const hashtag = document.getElementById('hashtagInput').value;
+        const window = document.getElementById('windowInput').value;
+        const btn = document.getElementById('submitBtn');
+        const loading = document.getElementById('loading');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const jsonOutput = document.getElementById('jsonOutput');
+
+        // UI State: Loading
+        btn.disabled = true;
+        resultsContainer.classList.add('d-none');
+        loading.classList.remove('d-none');
+
+        try {
+            const response = await fetch(`/api/trend?hashtag=${encodeURIComponent(hashtag)}&window=${encodeURIComponent(window)}`);
+            const data = await response.json();
+
+            if (response.ok) {
+                const aggregateBody = document.getElementById('aggregateTableBody');
+                const datastreamBody = document.getElementById('datastreamTableBody');
+                const summaryBadge = document.getElementById('summaryBadge');
+                
+                // Populate Raw JSON
+                jsonOutput.textContent = JSON.stringify(data, null, 4);
+                
+                // Clear tables
+                aggregateBody.innerHTML = '';
+                datastreamBody.innerHTML = '';
+                
+                if (data.total_windows_found === 0) {
+                    showToast('Query Complete', 'No databanks matched the target entity.', true);
+                    summaryBadge.textContent = "0 MATCHES FOUND";
+                    aggregateBody.innerHTML = `<tr><td colspan="4" class="text-center text-light py-4">No data available for "${data.search_parameters.hashtag}"</td></tr>`;
+                    datastreamBody.innerHTML = `<tr><td colspan="4" class="text-center text-light py-4">NO SIGNAL INTERCEPTED</td></tr>`;
+                } else {
+                    showToast('Query Complete', `Extracted ${data.total_windows_found} databanks successfully.`);
+                    summaryBadge.textContent = `${data.total_windows_found} DATABANKS LOADED`;
+                    
+                    // 1. Populate Aggregate Math Table
+                    data.trend_data.forEach(row => {
+                        let moodLabel = "NEUTRAL";
+                        let moodColor = "#aaaaaa";
+                        
+                        if (row.average_sentiment < 1.5) {
+                            moodLabel = "NEGATIVE";
+                            moodColor = "#ff3333";
+                        } else if (row.average_sentiment > 2.5) {
+                            moodLabel = "POSITIVE";
+                            moodColor = "#33ff33";
+                        }
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td class="font-monospace">${row.time_window}</td>
+                            <td>${row.volume.toLocaleString()}</td>
+                            <td class="font-monospace">${row.average_sentiment.toFixed(2)}</td>
+                            <td><span class="status-pill" style="border: 1px solid ${moodColor}; color: ${moodColor};">${moodLabel}</span></td>
+                        `;
+                        aggregateBody.appendChild(tr);
+                    });
+
+                    // 2. Populate Raw Datastream Table
+                    data.raw_tweets.forEach(tweet => {
+                        let polarColor = tweet.score === 4 ? "#33ff33" : (tweet.score === 0 ? "#ff3333" : "#aaaaaa");
+                        let polarLabel = tweet.score === 4 ? "+ POS" : (tweet.score === 0 ? "- NEG" : "NEUT");
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td class="font-monospace" style="font-size: 0.85rem; color: #888;">${tweet.timestamp}</td>
+                            <td class="font-monospace datastream-user">${tweet.user}</td>
+                            <td class="datastream-text">${tweet.text}</td>
+                            <td class="font-monospace" style="color: ${polarColor}; font-weight: bold;">${polarLabel}</td>
+                        `;
+                        datastreamBody.appendChild(tr);
+                    });
+                }
+                
+                resultsContainer.classList.remove('d-none');
+            } else {
+                throw new Error(data.message || 'Unknown server error');
+            }
+        } catch (error) {
+            showToast('SYSTEM ERROR', error.message, true);
+        } finally {
+            // UI State: Reset
+            btn.disabled = false;
+            loading.classList.add('d-none');
+        }
+    });
+</script>
+</body>
+</html>

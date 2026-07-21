@@ -1,0 +1,10 @@
+misc/
+virt/
+venv/
+.vscode/
+.vs/
+data/
+
+*.env
+secrets.json
+
